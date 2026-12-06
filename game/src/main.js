@@ -120,19 +120,28 @@ function sellCargo() {
 
 function refuelAndRepair() {
   const ship = game.ship;
+  // Fuel: buy as much as the captain can afford, even when a full tank
+  // is out of reach — a stranded ship with credits is worse than a
+  // half-full tank. Repairs take what is left after fuel.
   const fuelNeeded = Math.ceil(CONFIG.ship.fuelCapacity - ship.fuel);
-  const fuelCost = Math.floor(fuelNeeded * CONFIG.station.refuelPricePerUnit);
-  const hullNeeded = Math.ceil(CONFIG.ship.hullMax - ship.hull);
-  const repairCost = Math.floor(hullNeeded * CONFIG.station.repairPricePerUnit);
-  if (fuelNeeded > 0 && ship.credits >= fuelCost) {
-    ship.credits -= fuelCost;
-    ship.fuel = CONFIG.ship.fuelCapacity;
-    addLog(game.log, `Refuelled at Halcyon (−${fuelCost} cr, tank full)`);
+  if (fuelNeeded > 0) {
+    const affordableUnits = Math.min(fuelNeeded, Math.floor(ship.credits / CONFIG.station.refuelPricePerUnit));
+    if (affordableUnits > 0) {
+      const cost = Math.floor(affordableUnits * CONFIG.station.refuelPricePerUnit);
+      ship.credits -= cost;
+      ship.fuel = Math.min(CONFIG.ship.fuelCapacity, ship.fuel + affordableUnits);
+      addLog(game.log, `Refuelled ${affordableUnits} units at Halcyon (−${cost} cr)`);
+    }
   }
-  if (hullNeeded > 0 && ship.credits >= repairCost) {
-    ship.credits -= repairCost;
-    ship.hull = CONFIG.ship.hullMax;
-    addLog(game.log, `Hull patched at Halcyon (−${repairCost} cr)`);
+  const hullNeeded = Math.ceil(CONFIG.ship.hullMax - ship.hull);
+  if (hullNeeded > 0) {
+    const affordableHull = Math.min(hullNeeded, Math.floor(ship.credits / CONFIG.station.repairPricePerUnit));
+    if (affordableHull > 0) {
+      const cost = Math.floor(affordableHull * CONFIG.station.repairPricePerUnit);
+      ship.credits -= cost;
+      ship.hull = Math.min(CONFIG.ship.hullMax, ship.hull + affordableHull);
+      addLog(game.log, `Hull patched ${affordableHull} points at Halcyon (−${cost} cr)`);
+    }
   }
 }
 
